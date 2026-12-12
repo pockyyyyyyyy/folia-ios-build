@@ -2,6 +2,8 @@ import { DualTheme } from "../types";
 import { applyStoredAnimationIntensityToDualTheme } from "./themePreferences";
 import { sanitizeDualTheme } from "./themeSanitizer";
 import { getWebAiProvider, type WebAiProvider } from "./runtimeConfig";
+import { generateNativeAiTheme } from "./ai/nativeAiClient";
+import { isNativeAiRuntime } from "./ai/nativeAiSettings";
 export {
   AI_PROVIDER_PRESETS,
   inferAiProviderFromUrl,
@@ -74,6 +76,17 @@ export const generateThemeFromLyrics = async (
     if ((window as any).electron && typeof (window as any).electron.generateTheme === 'function') {
       const dualTheme = await (window as any).electron.generateTheme(lyricsText, options);
       return sanitizeDualTheme(dualTheme);
+    }
+
+    // The native shell (iOS): no main process and no deployed /api route, so the on-device AI
+    // settings call the provider directly (services/ai/nativeAiClient.ts).
+    if (isNativeAiRuntime()) {
+      const dualTheme = await generateNativeAiTheme({
+        lyricsText,
+        isPureMusic: options?.isPureMusic,
+        songTitle: options?.songTitle,
+      });
+      return applyStoredAnimationIntensityToDualTheme(dualTheme);
     }
 
     const response = await fetch(themeRoute(getWebAiProvider()), {

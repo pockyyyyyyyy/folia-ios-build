@@ -265,6 +265,12 @@ const setAnonymousCookie = (value: string | null): void => {
 // the sign-in's limit; an HTTP error answer to it throws NeteaseLoginHttpError instead of being read as
 // an answer. 'online': a song's address or a collection's tracks, with the limit of online requests.
 const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit?: 'sign-in' | 'online') => {
+    // The native shell (iOS) with no configured API address: the device talks to NetEase itself
+    // (env.web.directFetch). A configured address still wins, as does the desktop's embedded API.
+    const directFetch = neteaseEnv().web?.directFetch;
+    if (directFetch && !getWebApiBase()) {
+        return directFetch(endpoint) as Promise<NeteaseAnswer>;
+    }
     const base = await getApiBase();
     const url = `${base}${endpoint}`;
     // Ensure we send credentials to persist session (cookies)

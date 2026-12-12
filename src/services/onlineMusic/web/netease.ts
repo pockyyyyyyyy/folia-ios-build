@@ -1,6 +1,8 @@
 import source from 'virtual:folia-source/netease';
 import { createSource } from '../../../../sources/netease/core';
 import { registerFoliumWebSource } from './foliumWebSource';
+import { readRuntimeApiBase } from '../runtimeApiBase';
+import { isNeteaseDirectEnabled, neteaseDirectFetch } from '../neteaseDirect';
 
 // src/services/onlineMusic/web/netease.ts
 // The web build's source of this platform (web/index.ts): the core's createSource with the web's pieces, registered
@@ -9,12 +11,14 @@ import { registerFoliumWebSource } from './foliumWebSource';
 
 // The configured address. Unit tests set it on process.env (Vite's own env is fixed when a test file loads).
 const getWebApiBase = (): string => (
-    (import.meta.env.MODE !== 'test' ? String(import.meta.env.VITE_NETEASE_API_BASE || '') : '')
+    // The address saved on the account page (web/iOS) wins over the build-time one.
+    readRuntimeApiBase('netease')
+    || (import.meta.env.MODE !== 'test' ? String(import.meta.env.VITE_NETEASE_API_BASE || '') : '')
     || (typeof process !== 'undefined' ? (process.env.VITE_NETEASE_API_BASE || '') : '')
 );
 
 /** Registers the source on the web; hands back its host ids. */
 export const registerWebSource = (): string[] => registerFoliumWebSource({
     package: source,
-    create: env => createSource({ ...env, web: { apiBase: getWebApiBase() } }),
+    create: env => createSource({ ...env, web: { apiBase: getWebApiBase(), directFetch: isNeteaseDirectEnabled() ? neteaseDirectFetch : undefined } }),
 });

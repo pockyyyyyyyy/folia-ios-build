@@ -1,6 +1,8 @@
 // Plain ESM module shared with the Vercel and Worker runtimes; resolved through allowJs.
 import { buildSegmentationManualPrompt } from '../../shared/lyricSegmentationPrompt.mjs';
 import { requestLyricSegmentation } from './aiText';
+import { segmentLyricsNative } from './ai/nativeLyricSegmentation';
+import { isNativeAiRuntime } from './ai/nativeAiSettings';
 
 // src/services/lyricSegmentationAi.ts
 // Renderer-side entry to lyric word segmentation. Each request leaves through ./aiText (the
@@ -43,10 +45,15 @@ const assertBoundaries = (value: unknown, lines: string[]): (string[] | null)[] 
     return value.map(row => (Array.isArray(row) ? row.map(segment => String(segment)) : null));
 };
 
-/** One request, with its answer checked against the lines. */
-const segmentBatch = async (lines: string[], signal?: AbortSignal): Promise<(string[] | null)[]> => (
-    assertBoundaries(await requestLyricSegmentation(lines, signal), lines)
-);
+/** One request, with its answer checked against the lines. On the native shell (iOS) there is no
+ * Electron bridge and no deployed /api route, so the locally saved AI settings call the provider
+ * directly (services/ai/nativeLyricSegmentation.ts). */
+const segmentBatch = async (lines: string[], signal?: AbortSignal): Promise<(string[] | null)[]> => {
+    if (isNativeAiRuntime()) {
+        return assertBoundaries(await segmentLyricsNative(lines), lines);
+    }
+    return assertBoundaries(await requestLyricSegmentation(lines, signal), lines);
+};
 
 export interface SegmentationProgress {
     /** Lines whose batch has come back, successfully or not. */

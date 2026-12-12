@@ -2,6 +2,7 @@ import source from 'virtual:folia-source/qq';
 import { createSource, PROXIED_COVER_HOSTS } from '../../../../sources/qq/core';
 import { lyricProxyWebUrl } from '../../lyricProxy';
 import { registerFoliumWebSource } from './foliumWebSource';
+import { readRuntimeApiBase } from '../runtimeApiBase';
 
 // src/services/onlineMusic/web/qq.ts
 // The web build's source of this platform (web/index.ts): the core's createSource with the web's pieces, registered
@@ -11,7 +12,8 @@ import { registerFoliumWebSource } from './foliumWebSource';
 
 // The configured address. Unit tests set it on process.env (Vite's own env is fixed when a test file loads).
 const getWebApiBase = (): string => (
-    (import.meta.env.MODE !== 'test' ? String(import.meta.env.VITE_QQ_API_BASE || '') : '')
+    readRuntimeApiBase('qq')
+    || (import.meta.env.MODE !== 'test' ? String(import.meta.env.VITE_QQ_API_BASE || '') : '')
     || (typeof process !== 'undefined' ? (process.env.VITE_QQ_API_BASE || '') : '')
 );
 

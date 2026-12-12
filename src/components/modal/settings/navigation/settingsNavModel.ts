@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { Boxes, Cable, Contrast, Database, Gauge, Keyboard, LayoutGrid, Link2, Monitor, MonitorPlay, PictureInPicture2, PlayCircle, SlidersHorizontal, Sparkles, Terminal, TextAlignStart, type LucideIcon } from 'lucide-react';
 // src/components/modal/settings/navigation/settingsNavModel.ts
 // Single source of truth for the settings categories: their order in the side list, their grouping,
@@ -42,6 +43,8 @@ interface SectionSpec {
     labelKey: string;
     /** Sections that only exist on the desktop build. */
     electronOnly?: boolean;
+    /** Desktop sections the native shell (iOS) also has, with its own page content. */
+    nativeToo?: boolean;
 }
 
 interface GroupSpec {
@@ -80,7 +83,7 @@ export const SETTINGS_NAV_GROUP_SPECS: GroupSpec[] = [
             { id: 'integration', icon: Link2, labelKey: 'options.settingsPageIntegration' },
             // 所有 AI 功能共用的接口与密钥：主题生成以及之后用到 AI 的地方都读这一份。
             // 网页版没有用户侧的密钥（部署自己配），所以只在桌面端出现。
-            { id: 'ai', icon: Sparkles, labelKey: 'options.settingsPageAi', electronOnly: true },
+            { id: 'ai', icon: Sparkles, labelKey: 'options.settingsPageAi', electronOnly: true, nativeToo: true },
             { id: 'storage', icon: Database, labelKey: 'options.settingsPageStorage' },
             { id: 'desktop', icon: Monitor, labelKey: 'options.settingsPageDesktop', electronOnly: true },
             // The Remote Control window is a desktop-app window; its settings key opens this page.
@@ -105,7 +108,7 @@ export const buildSettingsNavGroups = (t: Translate, options: { isElectron: bool
             id: group.id,
             label: t(group.labelKey),
             items: group.sections
-                .filter(section => !section.electronOnly || options.isElectron)
+                .filter(section => !section.electronOnly || options.isElectron || (section.nativeToo && Capacitor.isNativePlatform()))
                 .map(section => ({
                     id: section.id,
                     icon: section.icon,

@@ -16,7 +16,17 @@ import type {
 export interface NeteaseWebEnv {
     /** An address, or a same-origin path; empty where none is configured. */
     apiBase: string;
+    /**
+     * The native shell's direct transport (iOS): answers an API route (`/song/detail?ids=...`) with
+     * the same JSON the API deployment would, encrypted and sent from the device itself. Used only
+     * where no apiBase is configured; a configured address (the user's own deployment) wins.
+     */
+    directFetch?: (endpoint: string) => Promise<NeteaseAnswerLike>;
 }
+
+/** A JSON answer of the API, as directFetch returns it (netease.ts's NeteaseAnswer). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the API's answers have no schema of their own
+export type NeteaseAnswerLike = { [field: string]: any };
 
 /** What createSource is handed: the desktop client's env, and on the web the web build's pieces. */
 export interface NeteaseSourceEnv {
