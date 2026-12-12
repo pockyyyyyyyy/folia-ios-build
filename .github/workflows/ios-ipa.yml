@@ -1,0 +1,54 @@
+name: Folia iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-build]
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install web dependencies
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build web assets (dist)
+        run: npx vite build
+      - name: Sync web assets into iOS project
+        run: npx cap copy ios
+      - name: Archive without code signing
+        run: |
+          set -e
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_STYLE=Manual \
+            COMPILER_INDEX_STORE_ENABLE=NO
+      - name: Package unsigned IPA
+        run: |
+          set -e
+          APP_PATH="$(find "$RUNNER_TEMP/App.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' | head -n 1)"
+          if [ -z "$APP_PATH" ]; then echo "No .app in archive" >&2; exit 1; fi
+          rm -rf Payload
+          mkdir -p Payload build/ios/ipa
+          cp -R "$APP_PATH" Payload/
+          zip -qr "build/ios/ipa/Folia-iOS-0.8.2-unsigned.ipa" Payload
+          ls -lh build/ios/ipa/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Folia-iOS-0.8.2-unsigned
+          path: build/ios/ipa/*.ipa
